@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Presentation Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B1220;--card:#142238;--line:#26395a;--text:#e8eef8;--mute:#9fb0c9;--teal:#18B6A4;--violet:#7C6CF0;--blue:#42A5F5;--gold:#F1B95B}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f6fb;--card:#fff;--line:#d5dfee;--text:#0B1220;--mute:#50617c}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 Inter,system-ui,sans-serif;background:linear-gradient(160deg,var(--bg),var(--card)) fixed;color:var(--text)}
+header,main{max-width:1000px;margin:auto;padding:16px}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;line-height:1.2;margin:.2em 0 .6em}
+h1{font-size:2.4rem;margin:0}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 0}
+button,input,textarea,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+button{cursor:pointer;white-space:nowrap}
+button.on,button.main{background:linear-gradient(90deg,var(--teal),var(--blue));color:#06101c;border:0;font-weight:600}
+textarea,input[type=url],input[type=text]{width:100%}
+label{display:block;margin:8px 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+button.card{text-align:left;white-space:normal}
+.num{font:700 2rem 'JetBrains Mono',monospace;color:var(--teal)}
+.mute{color:var(--mute)}.late{color:var(--gold)}
+progress{width:100%;height:10px;accent-color:var(--teal)}
+dialog{width:min(640px,94vw);max-height:90vh;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:18px}
+dialog::backdrop{background:#000a}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.row input[type=number]{width:90px}
+a{color:var(--blue)}
+.won{border-color:var(--gold)}
+</style>
+</head>
+<body>
+<header><h1>Presentation Lab</h1><div class="mute">Research better. Present smarter. Communicate science.</div><nav id="nav"></nav></header>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const S=[
+['01-09','Introduction to Neuroscience','Presentation structure: opening, introduction, objectives, conclusion'],
+['01-23','Neuroinflammation and Microglia','Scientific storytelling: explain complex science as a story'],
+['02-06','Alzheimer’s Disease and Metal Dyshomeostasis','Simplifying science: explain difficult concepts in easy English'],
+['02-20','Cancer Biology and Tumor Progression','Slide design: clean, professional scientific slides'],
+['03-06','Molecular Pathways in Cancer','Explaining mechanisms: pathways, diagrams and interactions'],
+['03-20','Natural Products in Cancer Therapy','Scientific evidence: explain findings with confidence'],
+['04-03','Introduction to Computational Drug Discovery','Technical communication: explain computational methods'],
+['04-17','Molecular Docking and Binding Interactions','Data visualization: docking results, graphs and tables'],
+['05-01','Molecular Dynamics Simulation','Complex results: communicate RMSD, RMSF and stability'],
+['05-15','ADMET and Drug-Likeness Prediction','Critical thinking: limitations and interpretation'],
+['05-29','Phytochemical Analysis and Natural Products','Connect experimental and computational findings'],
+['06-12','From Research Idea to Scientific Publication','Persuasion: defend your hypothesis and decisions'],
+['06-26','Your Own Research Project','Conference-level complete research presentation']];
+const CHECK=['Research and collect references','Prepare outline','Design slides','Practice','Record a practice video','Deliver the presentation','Write a reflection'];
+const CRIT=[['Confidence',15],['Voice clarity and pronunciation',15],['Scientific accuracy',20],['Slide design',10],['Body language',10],['Audience engagement',10],['Organization and storytelling',10],['Time management',10]];
+const SKILLS=[['Public speaking',2,9],['Scientific storytelling',2,9],['English fluency',3,8],['Slide designing',4,9],['Scientific explanation',4,10],['Audience engagement',2,8],['Handling questions',2,9]];
+const REF=['What did I do well?','What mistakes did I make?','Which questions could I not answer?','What feedback did I receive?','What will I improve next time?'];
+const BADGE=[['🎤 First Voice',1],['📖 Science Storyteller',3],['🎨 Slide Architect',5],['🧬 Research Communicator',8],['🏆 Conference Ready',11],['🌟 Presentation Master',13]];
+const PRACTICE=['Days 1–2: research the topic','Days 3–4: read papers','Days 5–6: outline','Days 7–8: design slides','Days 9–10: practice speaking','Days 11–12: record and review','Day 13: final rehearsal','Day 14: present and evaluate'];
+const KEY='presentationLab';
+const fresh=()=>({s:S.map(x=>({date:'2027-'+x[0],c:[],sc:[],r:[],slides:'',video:'',notes:'',done:false})),skills:SKILLS.map(x=>x[1]),theme:'dark',name:''});
+let D=fresh(),tab='Dashboard',charts=[],saveOK=true;
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.s?.length===13)D={...D,...v}}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){if(saveOK)alert('This browser is blocking storage. Export a backup from Settings.');saveOK=false}}
+const scored=x=>CRIT.every((c,i)=>typeof x.sc[i]==='number');
+const total=x=>x.sc.reduce((a,b)=>a+b,0);
+const level=n=>n>=90?'Excellent':n>=80?'Advanced':n>=70?'Developing':n>=60?'Needs improvement':'Needs focused practice';
+const today=()=>new Date().toLocaleDateString('en-CA');
+const status=x=>x.done?'Completed':x.date<today()?'Overdue':(x.c.some(Boolean)||x.sc.length||x.notes)?'In progress':'Not started';
+const done=()=>D.s.filter(x=>x.done).length;
+const card=i=>{const x=D.s[i],st=status(x);return `<button class="card" data-open="${i}"><div class="mute">Session ${i+1}, ${esc(x.date)}</div><h3>${S[i][1]}</h3><div class="mute">${S[i][2]}</div><progress max="7" value="${x.c.filter(Boolean).length}"></progress><div class="${st==='Overdue'?'late':''}">${st}${x.done?', '+total(x)+'/100':''}</div></button>`};
+const stat=(n,l)=>`<div class="card"><div class="num">${n}</div>${l}</div>`;
+const views={
+Dashboard(){const n=done(),next=D.s.map((x,i)=>[x,i]).filter(a=>!a[0].done).sort((a,b)=>a[0].date.localeCompare(b[0].date))[0];
+const late=D.s.filter(x=>status(x)==='Overdue').length;
+return `<h2>${D.name?esc(D.name)+', your':'Your'} growth starts here</h2><div class="grid">${stat(n+'/13','Presentations completed')}${stat(Math.round(n/13*100)+'%','Completion rate')}${stat(Math.max(0,Math.ceil((new Date('2027-06-30T23:59')-Math.max(Date.now(),new Date('2027-01-01T00:00')))/864e5)),'Challenge days left')}${stat(late,'Overdue')}</div><progress max="13" value="${n}"></progress><h2>Next presentation</h2><div class="grid">${next?card(next[1]):'All 13 sessions are complete.'}<div class="card"><h3>Practice between presentations</h3>${PRACTICE.join('<br>')}</div></div>`},
+Calendar:()=>`<h2>13 sessions</h2><p class="mute">Open a session to prepare, score, reflect or reschedule. Final assessment: June 30, 2027.</p><div class="grid">${D.s.map((x,i)=>card(i)).join('')}</div>`,
+Skills:()=>`<h2>Skill tracker</h2><p class="mute">Set your honest starting level, then update it as you improve.</p><div class="grid">${SKILLS.map((k,i)=>`<div class="card"><h3>${k[0]}</h3><input type="range" min="0" max="10" value="${D.skills[i]}" data-skill="${i}" aria-label="${k[0]}"> <b>${D.skills[i]}/10</b><div class="mute">Target ${k[2]}/10</div></div>`).join('')}</div>`,
+Analytics(){const a=D.s.filter(x=>x.done&&scored(x));if(!a.length)return '<h2>Analytics</h2><p>Complete and score your first session to see your progress.</p>';
+const t=a.map(total),avg=CRIT.map((c,i)=>a.reduce((s,x)=>s+x.sc[i]/c[1],0)/a.length),w=avg.indexOf(Math.min(...avg)),f=D.s[0],l=D.s[12];
+return `<h2>Analytics</h2><div class="grid">${stat((t.reduce((p,q)=>p+q)/t.length).toFixed(1),'Average score')}${stat(Math.max(...t),'Highest')}${stat(Math.min(...t),'Lowest')}${stat(f.done&&l.done?(total(l)-total(f)>0?'+':'')+(total(l)-total(f)):'—','Change, session 1 to 13')}</div><div class="card"><b>Weakest area: ${CRIT[w][0]}</b><br>Before the next session, record a 3-minute talk focused only on this, watch it and repeat once.</div><div class="card"><canvas id="c1"></canvas></div><div class="card"><canvas id="c2"></canvas></div>`},
+Journal:()=>'<h2>Reflection journal</h2>'+(D.s.map((x,i)=>x.r.some(Boolean)?`<div class="card"><h3>${i+1}. ${S[i][1]}</h3>${REF.map((q,j)=>x.r[j]?`<p><b>${q}</b><br>${esc(x.r[j])}</p>`:'').join('')}</div><br>`:'').join('')||'<p>No reflections yet. Open a session and write one after you present.</p>'),
+Achievements:()=>`<h2>Achievements</h2><div class="grid">${BADGE.map(b=>`<div class="card ${done()>=b[1]?'won':''}"><h3>${b[0]}</h3>Complete ${b[1]} session${b[1]>1?'s':''}<br><b>${done()>=b[1]?'Unlocked':'Locked'}</b></div>`).join('')}</div>`,
+Settings:()=>`<h2>Settings</h2><div class="card"><label>Your name<input type="text" id="name" value="${esc(D.name)}"></label><button data-act="theme">Switch light or dark</button> <button data-act="export">Export backup</button> <button data-act="reset">Reset all data</button><label>Restore a backup<input type="file" id="file" accept=".json"></label><p class="mute">Progress is saved only in this browser on this device. Export a backup after each session.</p></div>`};
+function render(){document.documentElement.dataset.theme=D.theme;charts.forEach(c=>c.destroy());charts=[];
+$('nav').innerHTML=Object.keys(views).map(v=>`<button data-tab="${v}" class="${v===tab?'on':''}">${v}</button>`).join('');
+$('main').innerHTML=views[tab]();
+if($('c1')&&window.Chart){const a=D.s.map((x,i)=>[x,i]).filter(p=>p[0].done&&scored(p[0]));
+charts=[new Chart($('c1'),{type:'line',data:{labels:a.map(p=>'S'+(p[1]+1)),datasets:[{label:'Score',data:a.map(p=>total(p[0])),borderColor:'#18B6A4'}]},options:{scales:{y:{min:0,max:100}}}}),
+new Chart($('c2'),{type:'bar',data:{labels:CRIT.map(c=>c[0]),datasets:[{label:'Average %',backgroundColor:'#7C6CF0',data:CRIT.map((c,i)=>a.reduce((s,p)=>s+p[0].sc[i]/c[1]*100,0)/a.length)}]},options:{indexAxis:'y',scales:{x:{min:0,max:100}}}})]}}
+const link=u=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">Open link</a>`:'';
+let cur=0;
+function open(i){cur=i;const x=D.s[i];
+$('dlg').innerHTML=`<div class="row"><b>Session ${i+1}: ${status(x)}</b><button data-act="close">Close</button></div><h2>${S[i][1]}</h2><p class="mute">${S[i][2]}</p>
+<label>Date <input type="date" data-f="date" value="${esc(x.date)}"></label><h3>Checklist</h3>${CHECK.map((c,j)=>`<label><input type="checkbox" data-c="${j}" ${x.c[j]?'checked':''}> ${c}</label>`).join('')}
+<h3>Evidence and script</h3><label>Slides link<input type="url" data-f="slides" value="${esc(x.slides)}"></label>${link(x.slides)}<label>Video link<input type="url" data-f="video" value="${esc(x.video)}"></label>${link(x.video)}<label>Script and notes<textarea rows="4" data-f="notes">${esc(x.notes)}</textarea></label>
+<h3>Score</h3>${CRIT.map((c,j)=>`<label class="row">${c[0]} (out of ${c[1]})<input type="number" min="0" max="${c[1]}" data-s="${j}" value="${x.sc[j]??''}"></label>`).join('')}<p id="tot"></p>
+<h3>Reflection</h3>${REF.map((q,j)=>`<label>${q}<textarea rows="2" data-r="${j}">${esc(x.r[j])}</textarea></label>`).join('')}
+<button class="main" data-act="done" id="dn"></button>`;upd();if(!$('dlg').open)$('dlg').showModal()}
+function upd(){const x=D.s[cur],ok=scored(x);$('tot').textContent=ok?`Total ${total(x)}/100: ${level(total(x))}`:'Score all eight areas to unlock completion.';$('dn').disabled=!ok&&!x.done;$('dn').textContent=x.done?'Reopen session':'Mark as completed';$('dn').style.opacity=$('dn').disabled?.5:1}
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset,x=D.s[cur];
+if(d.c)x.c[d.c]=t.checked;else if(d.r)x.r[d.r]=t.value;else if(d.f){if(d.f!=='date'||t.value)x[d.f]=t.value}
+else if(d.s){const m=CRIT[d.s][1];x.sc[d.s]=t.value===''?null:Math.min(m,Math.max(0,+t.value));if(!scored(x))x.done=false}
+else if(d.skill){D.skills[d.skill]=+t.value;t.nextElementSibling.textContent=t.value+'/10'}
+else if(t.id==='name')D.name=t.value;else return;save();if($('dlg').open)upd()});
+document.addEventListener('change',e=>{if(e.target.id!=='file'||!e.target.files[0])return;e.target.files[0].text().then(s=>{const v=JSON.parse(s);if(v.s?.length!==13||!v.s.every(x=>Array.isArray(x.c)&&Array.isArray(x.r)&&Array.isArray(x.sc)&&x.sc.every(n=>n===null||typeof n==='number'))||!v.skills?.every(n=>typeof n==='number'))throw 0;D={...fresh(),...v};save();render()}).catch(()=>alert('That file is not a Presentation Lab backup.'))});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.tab){tab=d.tab;render()}else if(d.open)open(+d.open);
+else if(d.act==='close')$('dlg').close();
+else if(d.act==='done'){D.s[cur].done=!D.s[cur].done;save();open(cur)}
+else if(d.act==='theme'){D.theme=D.theme==='dark'?'light':'dark';save();render()}
+else if(d.act==='export'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='presentation-lab-backup.json';a.click()}
+else if(d.act==='reset'){if(d.sure){D=fresh();save();render()}else{d.sure=1;b.textContent='Click again to erase everything'}}});
+$('dlg').addEventListener('close',render);
+render();
+</script>
+</body>
+</html>
