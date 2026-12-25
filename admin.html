@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin | Presentation Lab</title>
+<style>:root{color-scheme:dark}body{margin:auto;max-width:720px;padding:16px;font:15px/1.5 system-ui,sans-serif;background:#0B1220;color:#e8eef8}
+input,textarea,button{font:inherit;color:inherit;background:#142238;border:1px solid #26395a;border-radius:10px;padding:8px 12px;box-sizing:border-box}
+input:not([type=color]),textarea{width:100%;margin:4px 0}label{display:block;margin:12px 0}fieldset{border:1px solid #26395a;border-radius:12px;margin:12px 0}
+button{cursor:pointer;background:#18B6A4;color:#06101c;font-weight:600}#bar{position:sticky;bottom:0;background:#0B1220;padding:10px 0}</style></head><body>
+<h1>Website admin</h1>
+<form id="login"><label>Email<input type="email" id="email" autocomplete="username" required></label><label>Password<input type="password" id="pass" autocomplete="current-password" required></label><button>Sign in</button></form>
+<div id="panel" hidden><p><a href="index.html" target="_blank" style="color:#42A5F5">View website</a> <button id="out">Sign out</button></p><form id="edit"></form></div>
+<p id="msg" role="status"></p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id),say=t=>$('msg').textContent=t;
+const db=SUPABASE_URL?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+let C;
+const LISTS={check:'Checklist',criteria:'Scoring areas',skills:'Skills',reflection:'Reflection questions',badges:'Achievement names',practice:'Practice plan'};
+function field(parent,label,value,set,type='text'){const l=document.createElement('label'),i=document.createElement(type==='area'?'textarea':'input');
+if(type==='area')i.rows=value.split('\n').length+1;else i.type=type;i.value=value;i.oninput=()=>set(i.value);l.append(label,i);parent.append(l)}
+function build(){const f=$('edit');f.textContent='';
+[['title','Website name'],['tagline','Tagline'],['notice','Announcement (blank to hide)']].forEach(([k,n])=>field(f,n,C[k],v=>C[k]=v));
+['teal','blue','violet'].forEach((k,i)=>field(f,['Main colour','Button colour','Chart colour'][i],C[k],v=>C[k]=v,'color'));
+C.sessions.forEach((s,i)=>{const b=document.createElement('fieldset');b.innerHTML='<legend>Session '+(i+1)+'</legend>';['Date','Topic','Skill'].forEach((n,j)=>field(b,n,s[j],v=>s[j]=v,j?'text':'date'));f.append(b)});
+for(const k in LISTS)field(f,LISTS[k]+' (one per line, keep '+DEFAULTS[k].length+' lines)',C[k].join('\n'),v=>C[k]=v.split('\n').map(x=>x.trim()).filter(Boolean),'area');
+const bar=document.createElement('div');bar.id='bar';bar.innerHTML='<button>Publish changes</button>';f.append(bar)}
+async function enter(){const {data:{session}}=await db.auth.getSession();if(!session)return;
+const {data:a}=await db.from('admins').select('email');
+if(!a?.length){await db.auth.signOut();return say('This account is not an admin.')}
+const {data,error}=await db.from('site').select('content').eq('id',1).single();
+if(error)return say('Could not load the website content: '+error.message);
+C={...structuredClone(DEFAULTS),...data.content};build();$('login').hidden=true;$('panel').hidden=false;say('')}
+$('login').onsubmit=async e=>{e.preventDefault();if(!db)return say('Add your Supabase URL and key to config.js first.');
+const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('pass').value});if(error)return say(error.message);$('pass').value='';enter()};
+$('edit').onsubmit=async e=>{e.preventDefault();
+const bad=Object.keys(LISTS).find(k=>C[k].length!==DEFAULTS[k].length);if(bad)return say(LISTS[bad]+' needs exactly '+DEFAULTS[bad].length+' lines.');
+if(C.sessions.some(s=>!s.every(Boolean)))return say('Fill in every session field.');
+const {data,error}=await db.from('site').update({content:C,updated_at:new Date().toISOString()}).eq('id',1).select();
+say(error||!data.length?'Not saved: '+(error?.message||'no permission'):'Published. Refresh the website to see it.')};
+$('out').onclick=async()=>{await db.auth.signOut();location.reload()};
+if(db)enter();
+</script></body></html>
