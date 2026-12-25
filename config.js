@@ -1,6 +1,6 @@
 // Paste your two Supabase values here (one time only). Never paste a secret or service_role key.
-const SUPABASE_URL='';
-const SUPABASE_KEY='';
+const SUPABASE_URL='https://qqtwmtprnummbbtkxccq.supabase.co';
+const SUPABASE_KEY='sb_publishable_wP_q1RpoPwbhgboiNEC6Cw_zI2cgp7l';
 const S=[
 ['01-09','Introduction to Neuroscience','Presentation structure: opening, introduction, objectives, conclusion'],
 ['01-23','Neuroinflammation and Microglia','Scientific storytelling: explain complex science as a story'],
